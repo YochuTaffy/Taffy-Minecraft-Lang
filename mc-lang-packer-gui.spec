@@ -5,6 +5,15 @@ import os
 hiddenimports = []
 hiddenimports += collect_submodules('src')
 hiddenimports += collect_submodules('gui')
+hiddenimports += [
+    'charset_normalizer',
+    'httpx',
+    'httpcore',
+    'anyio',
+    'certifi',
+    'idna',
+    'h11',
+]
 
 if not os.path.isfile(os.path.join('dist', 'mc-lang-packer.exe')):
     raise SystemExit(

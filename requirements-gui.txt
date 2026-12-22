@@ -1,3 +1,7 @@
 # Optional desktop GUI dependencies (PySide6 Essentials includes QtCore/Gui/Widgets/Test).
 PySide6-Essentials>=6.7
+httpx>=0.29.0
+charset-normalizer>=3.5.3
+
+# Build tool for packaging the Windows GUI executable.
 pyinstaller>=6.0
