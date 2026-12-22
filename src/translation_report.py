@@ -41,6 +41,8 @@ from .api_config import (
     resolve_api_key,
 )
 from .cache import CACHE_FILENAME, TranslationCache, make_cache_key, now_iso
+from .app_paths import cache_dir as app_cache_dir
+from .app_paths import demo_cache_file
 from .deepseek_client import (
     BatchOutcome,
     DeepSeekError,
@@ -1040,6 +1042,7 @@ def _validate_translation_paths(
     cache_path: Path,
     scan_input: Path | None,
     source_report_path: Path | None,
+    managed_cache_roots: Sequence[Path] | None = None
 ) -> None:
     """Reject writes to a scan input folder / source JAR directory.
 
@@ -1111,19 +1114,31 @@ def _validate_translation_paths(
         if isinstance(record, dict) and isinstance(record.get("jar"), str):
             jar_parents.add(_resolved(Path(record["jar"]).parent))
 
+    managed_cache_roots_resolved = {
+        _resolved(root)
+        for root in (managed_cache_roots or [])
+    }
+
     for parent in jar_parents:
         if output_resolved == parent:
             raise TranslationCommandError(
                 "refusing to write translation output directly into a source JAR directory: "
                 f"{parent.as_posix()}"
             )
-        if _is_within(cache_resolved, parent) and not _is_within(
-            cache_resolved, output_resolved
+
+        cache_is_managed = any(
+            _is_within(cache_resolved, root)
+            for root in managed_cache_roots_resolved
+        )
+
+        if (
+            _is_within(cache_resolved, parent)
+            and not _is_within(cache_resolved, output_resolved)
+            and not cache_is_managed
         ):
             raise TranslationCommandError(
                 "cache file must not be written inside a source JAR directory"
             )
-
     if cache_resolved == output_resolved:
         raise TranslationCommandError("cache file path must not be the output directory")
 
@@ -3832,7 +3847,12 @@ def run_translation_command(
         cache_path=cache_path,
         scan_input=scan_input,
         source_report_path=source_report_path,
+        managed_cache_roots=(
+            app_cache_dir(),
+            demo_cache_file().parent,
+        ),
     )
+
     # Demo/mock results must never be mistaken for a real translation.  A
     # completed mock run writes a small marker; when the next real run sees
     # it, all keys are planned again (force) even though placeholder drafts
