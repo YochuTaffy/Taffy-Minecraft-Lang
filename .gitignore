@@ -1,0 +1,89 @@
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.coverage
+htmlcov/
+
+# 本地配置、凭据与环境变量
+config.json
+*.local.json
+.env
+.env.*
+!.env.example
+*.key
+*.pem
+*.p12
+*.pfx
+*.credentials.yaml
+*.credentials.json
+
+# 本地运行数据
+mc-lang-packer-data/
+ui_state.json
+
+# 运行产物、日志和输出
+output/
+logs/
+*.log
+*.log.*
+*.tmp
+*.bak
+*.backup
+
+# 构建产物与打包文件
+build/
+dist/
+*.exe
+*.msi
+*.dmg
+*.pkg
+*.zip
+*.tar.gz
+*.7z
+*.rar
+
+# 项目本地输入、输出、扫描和验收目录
+pack-input-*/
+pack-*-output/
+pack-output-stage4/
+scan-output/
+smoke-output/
+
+# 本地数据、截图和审计中间文件
+data/
+runtime/
+runs/
+screenshots/
+
+# 图片默认忽略；assets/ 下需要公开的图片在文件末尾例外
+*.png
+*.jpg
+*.jpeg
+*.gif
+*.webp
+*.bmp
+
+# 虚拟环境
+.venv/
+venv/
+env/
+
+# 编辑器和系统文件
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# 敏感文档和审计报告，待脱敏后再决定是否公开
+docs/
+
+# 保留公开资源
+!assets/
+!assets/**/
+!assets/*.ico
+!assets/*.png
+!assets/*.jpg
+!assets/*.jpeg
+

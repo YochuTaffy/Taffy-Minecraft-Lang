@@ -1,0 +1,27 @@
+{
+  "translation": {
+    "backend": "deepseek",
+    "api_key_env": "DEEPSEEK_API_KEY",
+    "model": "deepseek-flash",
+    "base_url": "https://api.deepseek.com",
+    "batch_size": 10,
+    "max_concurrency": 2,
+    "timeout_seconds": 60,
+    "max_retries": 4,
+    "temperature": 0.3,
+    "max_tokens": 4096,
+    "request_interval_seconds": 0.0,
+    "max_total_tokens": null,
+    "max_estimated_cost_cny": null,
+    "glossary": {},
+    "_glossary_comment": "glossary 格式：英文键或词根 → 固定简体中文译名（例如 \"foo_bar\": \"示例译名\"）；默认为 {}，此时不触发术语冲突检测。"
+  },
+  "pricing": {
+    "currency": "CNY",
+    "input_cache_miss_per_1m_tokens": null,
+    "input_cache_hit_per_1m_tokens": null,
+    "output_per_1m_tokens": null,
+    "pricing_source": "user_config_or_official_page",
+    "pricing_note": "价格仅为用户填写的估算值；DeepSeek 官方价格可能按模型、高峰/低谷时段变化，以官方 Models & Pricing 页面为准。"
+  }
+}
