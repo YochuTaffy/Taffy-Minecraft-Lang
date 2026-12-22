@@ -20,6 +20,7 @@ from gui.display_names import (
     validate_filename_name_candidate,
 )
 from gui.translation_manifest import (
+    _sha256_file,
     MANIFEST_FILENAME,
     ManifestError,
     ManifestWriteError,
@@ -47,6 +48,7 @@ from gui.translation_manifest import (
     sync_manifest_with_files,
     use_filename_candidate,
     write_manifest_atomic,
+    MANIFEST_VERSION,
 )
 from src.jar_scanner import scan_paths
 from src.modid_resolver import inspect_jar_metadata
@@ -1948,3 +1950,89 @@ def test_user_override_survives_delete_revival_move_and_retranslation(tmp_path):
     assert reexport["display_name_source"] == "user_override"
     assert reexport["readable_file"] == "我的固定名称__zh_cn.json"
     assert (moved / "我的固定名称__zh_cn.json").is_file()
+
+
+def test_valid_orphan_draft_is_historical_not_failed(tmp_path):
+    root = tmp_path / "translations"
+    modid = "old_mod"
+    language = "zh_cn"
+    internal_dir = root / "translated" / modid
+    internal_dir.mkdir(parents=True)
+
+    payload = {"key.one": "旧翻译"}
+    draft = internal_dir / f"{language}.json"
+    draft.write_text(
+        json.dumps(payload, ensure_ascii=False),
+        encoding="utf-8",
+    )
+
+    readable_name = "旧模组__zh_cn.json"
+    (root / readable_name).write_text(
+        json.dumps(payload, ensure_ascii=False),
+        encoding="utf-8",
+    )
+
+    old_manifest = {
+        "manifest_version": MANIFEST_VERSION,
+        "generated_at": "2026-12-22T10:00:00+08:00",
+        "updated_at": "2026-12-22T10:00:00+08:00",
+        "translation_directory": root.as_posix(),
+        "entries": [
+            {
+                "file_id": "old-file-id",
+                "readable_file": readable_name,
+                "internal_file": f"translated/{modid}/{language}.json",
+                "mod_id": modid,
+                "display_name": "旧模组",
+                "english_name": "Old Mod",
+                "display_name_source": "fallback_english",
+                "display_name_confidence": "low",
+                "language": language,
+                "key_count": 1,
+                "status": "completed",
+                "json_valid": True,
+                "source_mod": "old-mod.jar",
+                "source_mod_path": "C:/old/old-mod.jar",
+                "created_at": "2026-12-22T10:00:00+08:00",
+                "updated_at": "2026-12-22T10:00:00+08:00",
+                "file_size": draft.stat().st_size,
+                "sha256": _sha256_file(draft),
+                "readable_file_size": draft.stat().st_size,
+                "readable_file_sha256": _sha256_file(draft),
+                "internal_file_present": True,
+            }
+        ],
+    }
+    write_manifest_atomic(root, old_manifest)
+
+    results = {
+        "version": 1,
+        "target_language": "zh_cn",
+        "results": [],
+        "summary": {
+            "translated": 0,
+            "cached": 0,
+            "skipped": 0,
+            "failed": 0,
+        },
+    }
+    (root / "translation_results.json").write_text(
+        json.dumps(results, ensure_ascii=False),
+        encoding="utf-8",
+    )
+
+    manifest = export_translation_manifest(root)
+    assert manifest is not None
+
+    entry = next(
+        item
+        for item in manifest["entries"]
+        if item["mod_id"] == modid and item["language"] == language
+    )
+    assert entry["status"] == "historical"
+    assert entry["json_valid"] is True
+    assert entry["key_count"] == 1
+
+    packable, reason = entry_packability(root, entry)
+    assert packable is False
+    assert "历史翻译" in reason

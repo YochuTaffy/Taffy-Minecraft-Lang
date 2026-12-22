@@ -2821,6 +2821,8 @@ class MainWindow(QMainWindow):
                         status_label = "已删除 · 文件缺失"
                     elif entry.get("status") == "mod_id_unconfirmed":
                         status_label = "未确认 · 禁止打包"
+                    elif entry.get("status") == "historical":
+                        status_label = "历史翻译 · 需手动恢复"
                     elif reason and "JSON" in reason:
                         status_label = "JSON 损坏 · 不可打包"
                     elif reason and "缺失" in reason:

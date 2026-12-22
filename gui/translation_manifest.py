@@ -43,7 +43,13 @@ from .display_names import (
 
 MANIFEST_FILENAME = "_translation_manifest.json"
 MANIFEST_VERSION = 1
-MANIFEST_STATUSES = ("completed", "failed", "deleted", "mod_id_unconfirmed")
+MANIFEST_STATUSES = (
+    "completed",
+    "failed",
+    "deleted",
+    "mod_id_unconfirmed",
+    "historical",
+)
 ARCHIVED_REASONS = ("replaced_by_new_readable_file",)
 ARCHIVED_STATUSES = ("completed", "deleted")
 ARCHIVE_CHECK_METHODS = ("refresh", "task_start", "manual")
@@ -52,6 +58,7 @@ STATUS_LABELS = {
     "failed": "翻译失败",
     "deleted": "已删除",
     "mod_id_unconfirmed": "模组 ID 未确认",
+    "historical": "历史翻译",
 }
 ENTRY_REQUIRED_FIELDS = (
     "file_id",
@@ -675,6 +682,7 @@ def summarize_entries(entries: Sequence[Mapping[str, Any]]) -> dict[str, int]:
         "failed": 0,
         "deleted": 0,
         "mod_id_unconfirmed": 0,
+        "historical": 0,
     }
     for entry in entries:
         status = entry.get("status")
@@ -698,6 +706,8 @@ def entry_packability(
         return False, "可读文件已删除"
     if status == "mod_id_unconfirmed":
         return False, "模组 ID 未确认，禁止自动打包"
+    if status == "historical":
+        return False, "历史翻译需手动恢复并确认后才能打包"
     if status != "completed":
         return False, "状态不可打包"
     modid = entry.get("mod_id")
@@ -2023,6 +2033,29 @@ def export_translation_manifest(
                     existing=existing,
                     filename_hints=_filename_hints_for_source(source, existing),
                 )
+                key_count = len(payload) if isinstance(payload, dict) else 0
+
+                if not valid or payload is None or key_count <= 0:
+                    missing_result_status = "failed"
+                    missing_result_error = "翻译失败或仅生成部分结果，需重新翻译成功后才能打包"
+                elif (
+                    existing is not None
+                    and existing.get("status") == "completed"
+                    and existing.get("json_valid") is True
+                    and int(existing.get("key_count") or 0) > 0
+                ):
+                    missing_result_status = "historical"
+                    missing_result_error = (
+                        "当前翻译报告未记录此条目；保留历史翻译，"
+                        "需手动恢复并确认后才能参与当前打包"
+                    )
+                else:
+                    missing_result_status = "historical"
+                    missing_result_error = (
+                        "当前翻译报告未记录此条目；来源待确认，"
+                        "需手动恢复并确认后才能参与当前打包"
+                    )
+
                 entry = _make_export_entry(
                     modid=modid,
                     language=language,
@@ -2034,8 +2067,8 @@ def export_translation_manifest(
                     payload=payload,
                     data=data,
                     json_valid=valid,
-                    status="failed",
-                    error_message="未找到对应的翻译结果，需重新翻译成功后才能打包",
+                    status=missing_result_status,
+                    error_message=missing_result_error,
                     stamp=stamp,
                 )
                 current.append(entry)
